@@ -1,0 +1,17 @@
+# Head Impact Simulation Tool — Python Dependencies
+# Install with: pip install -r requirements.txt
+
+# Web framework
+fastapi>=0.104.0
+uvicorn[standard]>=0.24.0
+
+# Scientific computing (simulation engine)
+numpy>=1.24.0
+scipy>=1.11.0
+
+# HTTP / forms
+python-multipart>=0.0.6
+
+# Optional: STP/STEP file parsing (requires conda or manual install)
+# pip install pythonocc-core  — or via conda: conda install -c conda-forge pythonocc-core
+# pythonocc-core>=7.7.0

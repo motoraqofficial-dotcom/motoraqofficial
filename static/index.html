@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Head Impact Simulation Tool — Motoraq Official</title>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+</head>
+<body>
+
+<!-- ═══════════════════════════ HEADER ═══════════════════════════ -->
+<header>
+  <div>
+    <div class="logo">▲ MOTORAQ HEAD IMPACT SIM</div>
+    <div class="subtitle">헤드임팩트 시뮬레이션 툴 — 암레스트 어셈블리</div>
+  </div>
+  <span class="badge-std">ECE R21 / FMVSS 201U</span>
+</header>
+
+<!-- ═══════════════════════════ MAIN LAYOUT ═══════════════════════════ -->
+<div class="main-layout">
+
+  <!-- ─── 3D VIEWPORT ─── -->
+  <div id="viewport">
+    <div class="viewport-overlay">
+      <div class="viewport-badge" id="vp-mode">
+        뷰 모드: <span id="vp-mode-text">기본</span>
+      </div>
+      <div class="viewport-badge" id="vp-impact-info" style="display:none">
+        충격 위치: (<span id="vp-ix">0.00</span>, <span id="vp-iy">0.00</span>)
+      </div>
+    </div>
+
+    <!-- Stress legend -->
+    <div id="color-legend">
+      <span class="legend-label" id="legend-max">--</span>
+      <div style="display:flex;gap:4px;align-items:center">
+        <div class="legend-ticks" id="legend-ticks"></div>
+        <div class="legend-bar"></div>
+      </div>
+      <span class="legend-label" id="legend-min">0</span>
+      <span class="legend-label" style="margin-top:2px;font-size:9px">MPa</span>
+    </div>
+
+    <!-- View controls -->
+    <div class="viewport-controls">
+      <button class="view-btn active" onclick="setView('perspective')">투시</button>
+      <button class="view-btn" onclick="setView('front')">정면</button>
+      <button class="view-btn" onclick="setView('top')">상면</button>
+      <button class="view-btn" onclick="setView('side')">측면</button>
+      <button class="view-btn" onclick="resetView()">초기화</button>
+      <button class="view-btn" id="stress-toggle" onclick="toggleStressView()" style="display:none">응력 보기</button>
+    </div>
+  </div>
+
+  <!-- ─── RIGHT PANEL ─── -->
+  <div class="right-panel">
+    <!-- Tabs -->
+    <div class="panel-tabs">
+      <button class="tab-btn active" data-tab="config" onclick="switchTab('config')">설정</button>
+      <button class="tab-btn" data-tab="geometry" onclick="switchTab('geometry')">형상</button>
+      <button class="tab-btn" data-tab="results" onclick="switchTab('results')">결과</button>
+    </div>
+
+    <!-- ═══ TAB: CONFIG ═══ -->
+    <div class="tab-content active" id="tab-config">
+
+      <div class="section-title">헤드폼 파라미터</div>
+
+      <div class="form-row">
+        <label>질량 (mass)</label>
+        <div class="input-wrap">
+          <input type="range" id="hf-mass" min="3" max="12" step="0.1" value="6.8"
+                 oninput="updateSlider('hf-mass','hf-mass-val',' kg')"/>
+          <span class="val-display" id="hf-mass-val">6.8 kg</span>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label>충격 속도</label>
+        <div class="input-wrap">
+          <input type="range" id="hf-vel" min="1" max="12" step="0.1" value="6.7"
+                 oninput="updateSlider('hf-vel','hf-vel-val',' m/s')"/>
+          <span class="val-display" id="hf-vel-val">6.7 m/s</span>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label>충격 각도</label>
+        <div class="input-wrap">
+          <input type="range" id="hf-angle" min="0" max="90" step="1" value="0"
+                 oninput="updateAngle()"/>
+          <span class="val-display" id="hf-angle-val">0°</span>
+        </div>
+      </div>
+
+      <!-- Angle Diagram -->
+      <div class="angle-diagram">
+        <div class="angle-svg-wrap">
+          <svg id="angle-svg" viewBox="0 0 180 120" xmlns="http://www.w3.org/2000/svg">
+            <!-- Armrest rear surface -->
+            <rect x="20" y="40" width="140" height="40" rx="4"
+                  fill="#21253a" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="90" y="64" text-anchor="middle" fill="#94a3b8" font-size="9">암레스트 후면</text>
+            <!-- Normal vector (0°) -->
+            <line x1="90" y1="40" x2="90" y2="10" stroke="#22c55e" stroke-width="1.5"
+                  stroke-dasharray="4,2"/>
+            <text x="95" y="16" fill="#22c55e" font-size="8">0°(법선)</text>
+            <!-- Headform trajectory arrow -->
+            <line id="angle-arrow" x1="90" y1="10" x2="90" y2="38"
+                  stroke="#3b82f6" stroke-width="2"
+                  marker-end="url(#arrowhead)"/>
+            <defs>
+              <marker id="arrowhead" markerWidth="6" markerHeight="5"
+                      refX="5" refY="2.5" orient="auto">
+                <polygon points="0 0, 6 2.5, 0 5" fill="#3b82f6"/>
+              </marker>
+            </defs>
+            <!-- 2nd row label -->
+            <text x="162" y="62" fill="#f59e0b" font-size="8" text-anchor="end">2열 ▶</text>
+            <!-- Arc -->
+            <path id="angle-arc" d="M90,20 A20,20 0 0,1 90,20" fill="none"
+                  stroke="#f59e0b" stroke-width="1" stroke-dasharray="3,2"/>
+            <text id="angle-arc-label" x="120" y="28" fill="#f59e0b" font-size="9">0°</text>
+          </svg>
+        </div>
+        <div style="font-size:10px;color:var(--text-muted);text-align:center">
+          0° = 암레스트 후방 법선 기준 / 최대 90° (2열 방향)
+        </div>
+      </div>
+
+      <div class="section-title">충격 위치 지정</div>
+      <div class="impact-picker-wrap">
+        <p>암레스트 상면을 클릭하여 충격 위치를 지정하세요</p>
+        <canvas id="impact-canvas" width="320" height="100"></canvas>
+        <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:10px;color:var(--text-muted)">
+          <span>← 전방 (Front)</span>
+          <span id="impact-pos-display">위치: (0.00, 0.00)</span>
+          <span>후방 (Rear) →</span>
+        </div>
+      </div>
+
+      <div class="section-title">재질 설정</div>
+      <div class="form-row">
+        <label>암레스트</label>
+        <div class="input-wrap">
+          <select id="mat-armrest"></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>콘솔</label>
+        <div class="input-wrap">
+          <select id="mat-console"></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>리어 브라켓</label>
+        <div class="input-wrap">
+          <select id="mat-bracket"></select>
+        </div>
+      </div>
+
+      <button class="btn-run" id="run-btn" onclick="runSimulation()">
+        ▶ 시뮬레이션 실행
+      </button>
+    </div>
+
+    <!-- ═══ TAB: GEOMETRY ═══ -->
+    <div class="tab-content" id="tab-geometry">
+
+      <div class="section-title">STP 파일 업로드 (선택)</div>
+
+      <!-- Armrest STP -->
+      <div style="margin-bottom:12px">
+        <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">암레스트 (Armrest)</div>
+        <div class="upload-area" id="drop-armrest"
+             onclick="triggerFileInput('file-armrest')"
+             ondragover="handleDragOver(event,'drop-armrest')"
+             ondragleave="handleDragLeave(event,'drop-armrest')"
+             ondrop="handleDrop(event,'armrest')">
+          <div class="upload-icon">📁</div>
+          <div>.stp / .step 파일을 여기에 드롭하거나 클릭</div>
+        </div>
+        <input type="file" id="file-armrest" accept=".stp,.step" style="display:none"
+               onchange="uploadSTP(this,'armrest')"/>
+        <div class="upload-status" id="status-armrest"></div>
+      </div>
+
+      <!-- Console STP -->
+      <div style="margin-bottom:12px">
+        <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">콘솔 (Console)</div>
+        <div class="upload-area" id="drop-console"
+             onclick="triggerFileInput('file-console')"
+             ondragover="handleDragOver(event,'drop-console')"
+             ondragleave="handleDragLeave(event,'drop-console')"
+             ondrop="handleDrop(event,'console')">
+          <div class="upload-icon">📁</div>
+          <div>.stp / .step 파일을 여기에 드롭하거나 클릭</div>
+        </div>
+        <input type="file" id="file-console" accept=".stp,.step" style="display:none"
+               onchange="uploadSTP(this,'console')"/>
+        <div class="upload-status" id="status-console"></div>
+      </div>
+
+      <!-- Bracket STP -->
+      <div style="margin-bottom:12px">
+        <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">리어 마운팅 브라켓</div>
+        <div class="upload-area" id="drop-bracket"
+             onclick="triggerFileInput('file-bracket')"
+             ondragover="handleDragOver(event,'drop-bracket')"
+             ondragleave="handleDragLeave(event,'drop-bracket')"
+             ondrop="handleDrop(event,'bracket')">
+          <div class="upload-icon">📁</div>
+          <div>.stp / .step 파일을 여기에 드롭하거나 클릭</div>
+        </div>
+        <input type="file" id="file-bracket" accept=".stp,.step" style="display:none"
+               onchange="uploadSTP(this,'bracket')"/>
+        <div class="upload-status" id="status-bracket"></div>
+      </div>
+
+      <div class="section-title">수동 치수 입력 (mm)</div>
+      <div style="font-size:10px;color:var(--text-muted);margin-bottom:10px">
+        STP 미업로드 시 아래 치수를 시뮬레이션에 사용합니다.
+      </div>
+
+      <!-- Armrest geometry -->
+      <div style="font-size:11px;font-weight:600;color:var(--text);margin-bottom:6px">암레스트</div>
+      <div class="form-row">
+        <label>길이 (Y)</label>
+        <div class="input-wrap">
+          <input type="number" id="arm-L" value="400" min="50" max="1000" step="1"/>
+          <span style="color:var(--text-muted);font-size:11px">mm</span>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>폭 (X)</label>
+        <div class="input-wrap">
+          <input type="number" id="arm-W" value="150" min="30" max="500" step="1"/>
+          <span style="color:var(--text-muted);font-size:11px">mm</span>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>높이 (Z)</label>
+        <div class="input-wrap">
+          <input type="number" id="arm-H" value="60" min="10" max="300" step="1"/>
+          <span style="color:var(--text-muted);font-size:11px">mm</span>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>두께</label>
+        <div class="input-wrap">
+          <input type="number" id="arm-T" value="4" min="1" max="30" step="0.5"/>
+          <span style="color:var(--text-muted);font-size:11px">mm</span>
+        </div>
+      </div>
+
+      <!-- Console geometry -->
+      <div style="font-size:11px;font-weight:600;color:var(--text);margin:12px 0 6px">콘솔</div>
+      <div class="form-row">
+        <label>길이 (Y)</label>
+        <div class="input-wrap">
+          <input type="number" id="con-L" value="300" min="50" max="800" step="1"/>
+          <span style="color:var(--text-muted);font-size:11px">mm</span>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>폭 (X)</label>
+        <div class="input-wrap">
+          <input type="number" id="con-W" value="140" min="30" max="400" step="1"/>
+          <span style="color:var(--text-muted);font-size:11px">mm</span>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>높이 (Z)</label>
+        <div class="input-wrap">
+          <input type="number" id="con-H" value="200" min="30" max="600" step="1"/>
+          <span style="color:var(--text-muted);font-size:11px">mm</span>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>두께</label>
+        <div class="input-wrap">
+          <input type="number" id="con-T" value="3" min="1" max="30" step="0.5"/>
+          <span style="color:var(--text-muted);font-size:11px">mm</span>
+        </div>
+      </div>
+
+      <!-- Bracket geometry -->
+      <div style="font-size:11px;font-weight:600;color:var(--text);margin:12px 0 6px">리어 마운팅 브라켓</div>
+      <div class="form-row">
+        <label>길이</label>
+        <div class="input-wrap">
+          <input type="number" id="brk-L" value="150" min="30" max="400" step="1"/>
+          <span style="color:var(--text-muted);font-size:11px">mm</span>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>폭</label>
+        <div class="input-wrap">
+          <input type="number" id="brk-W" value="100" min="20" max="300" step="1"/>
+          <span style="color:var(--text-muted);font-size:11px">mm</span>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>두께</label>
+        <div class="input-wrap">
+          <input type="number" id="brk-T" value="3" min="0.5" max="20" step="0.5"/>
+          <span style="color:var(--text-muted);font-size:11px">mm</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ TAB: RESULTS ═══ -->
+    <div class="tab-content" id="tab-results">
+
+      <!-- Verdict -->
+      <div class="verdict-banner pending" id="verdict-banner">
+        시뮬레이션을 실행하여 결과를 확인하세요
+      </div>
+
+      <!-- G-value gauge -->
+      <div class="g-gauge-wrap" id="g-gauge-wrap" style="display:none">
+        <div class="g-gauge-label">
+          <div>
+            <span class="g-val" id="peak-g-val">--</span>
+            <span class="g-unit"> G</span>
+          </div>
+          <div class="g-limit">한계: 64G</div>
+        </div>
+        <div class="g-bar-track">
+          <div class="g-bar-fill" id="g-bar"></div>
+          <div class="g-limit-marker" id="g-limit-marker" style="left:0%">
+            <div class="g-limit-label">64G</div>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:10px;color:var(--text-muted)">
+          <span>0G</span>
+          <span id="g-bar-max-label">--</span>
+        </div>
+      </div>
+
+      <!-- Key metrics -->
+      <div class="metrics-grid" id="metrics-grid" style="display:none">
+        <div class="metric-card" id="mc-hic">
+          <div class="m-label">HIC₁₅</div>
+          <div class="m-value" id="hic-val">--</div>
+          <div class="m-sub">한계: 1000</div>
+        </div>
+        <div class="metric-card" id="mc-force">
+          <div class="m-label">최대 충격력</div>
+          <div class="m-value" id="force-val">--</div>
+          <div class="m-sub">kN</div>
+        </div>
+        <div class="metric-card" id="mc-duration">
+          <div class="m-label">접촉 시간</div>
+          <div class="m-value" id="dur-val">--</div>
+          <div class="m-sub">ms</div>
+        </div>
+        <div class="metric-card" id="mc-energy">
+          <div class="m-label">충격 에너지</div>
+          <div class="m-value" id="energy-val">--</div>
+          <div class="m-sub">J</div>
+        </div>
+      </div>
+
+      <!-- G-value chart -->
+      <div class="chart-wrap" id="chart-wrap-g" style="display:none">
+        <div class="chart-title">G-value 시간 이력</div>
+        <canvas id="chart-g" class="chart-canvas" height="120"></canvas>
+      </div>
+
+      <!-- Component results -->
+      <div id="comp-results-wrap" style="display:none">
+        <div class="section-title">파트별 구조 해석 결과</div>
+        <div id="comp-cards"></div>
+      </div>
+
+      <!-- Detailed chart -->
+      <div class="chart-wrap" id="chart-wrap-force" style="display:none">
+        <div class="chart-title">충격력 시간 이력</div>
+        <canvas id="chart-force" class="chart-canvas" height="100"></canvas>
+      </div>
+
+      <div id="results-loading" style="display:none">
+        <div class="spinner"></div>
+        <div style="text-align:center;color:var(--text-muted);font-size:12px">시뮬레이션 실행 중...</div>
+      </div>
+    </div>
+
+  </div><!-- end right-panel -->
+</div><!-- end main-layout -->
+
+<!-- Notification toast -->
+<div class="notification" id="notification"></div>
+
+<!-- Scripts -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r152/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.152.2/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="/static/js/viewer3d.js"></script>
+<script src="/static/js/app.js"></script>
+</body>
+</html>
