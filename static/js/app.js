@@ -396,15 +396,16 @@ async function runSimulation() {
 
 function _buildSimRequest() {
   const g = (id) => parseFloat(document.getElementById(id).value);
+  const mat = (id, def) => document.getElementById(id).value || def;
   return {
     mass_kg: g('hf-mass'),
     velocity_ms: g('hf-vel'),
     angle_deg: g('hf-angle'),
     impact_pos_x: state.impactX,
     impact_pos_y: state.impactY,
-    material_armrest: document.getElementById('mat-armrest').value,
-    material_console: document.getElementById('mat-console').value,
-    material_bracket: document.getElementById('mat-bracket').value,
+    material_armrest: mat('mat-armrest', 'PP+GF20'),
+    material_console: mat('mat-console', 'PP+GF30'),
+    material_bracket: mat('mat-bracket', 'STEEL_DC04'),
     armrest: {
       length_mm: g('arm-L'), width_mm: g('arm-W'),
       height_mm: g('arm-H'), thickness_mm: g('arm-T'),
