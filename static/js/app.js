@@ -143,9 +143,7 @@ function drawImpactCanvas(nx, ny) {
   grad.addColorStop(0, '#2a2440');
   grad.addColorStop(1, '#1c1f2e');
   ctx.fillStyle = grad;
-  ctx.beginPath();
-  ctx.roundRect(4, 4, W - 8, H - 8, 6);
-  ctx.fill();
+  ctx.fillRect(4, 4, W - 8, H - 8);
 
   // Grid
   ctx.strokeStyle = '#2d3452';
@@ -170,9 +168,7 @@ function drawImpactCanvas(nx, ny) {
   // Border
   ctx.strokeStyle = '#3b82f6';
   ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.roundRect(4, 4, W - 8, H - 8, 6);
-  ctx.stroke();
+  ctx.strokeRect(4, 4, W - 8, H - 8);
 
   // Impact marker
   const px = 4 + (nx + 1) / 2 * (W - 8);

@@ -173,10 +173,10 @@ async def simulate(req: SimulationRequest):
     Returns impact dynamics + stress results for all three components.
     """
     try:
-        # ── Material lookup ──
-        mat_arm = get_material(req.material_armrest)
-        mat_con = get_material(req.material_console)
-        mat_brk = get_material(req.material_bracket)
+        # ── Material lookup (fallback to defaults if empty) ──
+        mat_arm = get_material(req.material_armrest if req.material_armrest else DEFAULT_MATERIALS["armrest"])
+        mat_con = get_material(req.material_console if req.material_console else DEFAULT_MATERIALS["console"])
+        mat_brk = get_material(req.material_bracket if req.material_bracket else DEFAULT_MATERIALS["bracket"])
 
         # ── Geometry (mm → m) ──
         geo_arm = ComponentGeometry(
